@@ -40,7 +40,7 @@ export function stageShot(name, app, SCREENS) {
     return;
   }
   if (name === 'results') {
-    const s = SCREENS.hunt(app, byId('market-2'));
+    const s = SCREENS.hunt(app, byId('alpine-2'));
     play(s, s.hunt.diffs.map((_, i) => ({ wait: i === 3 ? 9 : 3.2, find: 0 })));
     app.screen = SCREENS.results(app, { def: s.def, hunt: s.hunt, file: s.file });
     app.screen.clock = 2;
@@ -67,6 +67,10 @@ export function stageShot(name, app, SCREENS) {
   play(s, [{ wait: 14, find: 3 }, { wait: 11, find: 0 }, { wait: 4, find: 2 }, { wait: 3.5, find: 4, panel: 0 }, { wait: 2.5, find: 1 }]);
   s.hunt.t += 0.25;
   s.hunt.timeLeft = s.hunt.timeTotal * 0.38;
+  // The twin crosshair, hovering near an unfound difference on both cards.
+  const next = s.hunt.diffs.find((d) => !d.found);
+  app.keyboardFocus = true;
+  s.cursor = { x: next.cx - 40, y: next.cy + 30 };
   s.fx.items = s.fx.items.filter((it) => it.kind !== 'text' || it.text.startsWith('+') && !it.text.endsWith('s'));
   app.screen = s;
 }

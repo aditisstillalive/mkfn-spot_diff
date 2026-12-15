@@ -67,6 +67,28 @@ export function createResultsScreen(app, { def, hunt, file }) {
       text(ctx, d.found ? (d.hinted ? 'loupe' : `#${d.order}`) : 'missed', x + w - 10, y + h - 12, { size: 13, weight: 'bold', align: 'right', colour: d.found ? '#2f7a6a' : '#ff8a7a' });
     });
 
+    // The forger's methods: how many edits of each kind this case hid, and how many you caught.
+    const kinds = {};
+    for (const d of hunt.diffs) {
+      kinds[d.kind] = kinds[d.kind] ?? { all: 0, found: 0 };
+      kinds[d.kind].all += 1;
+      if (d.found) kinds[d.kind].found += 1;
+    }
+    const gy = 88 + Math.ceil(hunt.diffs.length / cols) * (h + 14) + 10;
+    if (gy < 650) {
+      text(ctx, "THE FORGER'S METHODS", 540, gy + 14, { size: 14, weight: 'bold', colour: COLOURS.brass, spacing: 3 });
+      Object.entries(kinds).forEach(([kind, n], i) => {
+        const x = 540 + (i % 4) * 178;
+        const y = gy + 30 + Math.floor(i / 4) * 36;
+        ctx.fillStyle = 'rgba(244,234,213,0.1)';
+        ctx.beginPath(); ctx.roundRect(x, y, 170, 28, 6); ctx.fill();
+        ctx.fillStyle = '#35e0a0';
+        ctx.beginPath(); ctx.roundRect(x, y, 170 * (n.found / Math.max(1, n.all)), 28, 6); ctx.globalAlpha = 0.35; ctx.fill(); ctx.globalAlpha = 1;
+        text(ctx, KIND_LABEL[kind], x + 10, y + 19, { size: 13, weight: 'bold', spacing: 1 });
+        text(ctx, `${n.found}/${n.all}`, x + 160, y + 19, { size: 14, weight: 'bold', font: 'mono', align: 'right' });
+      });
+    }
+
     const by = 724;
     if (won && next) button(app, ctx, { x: 540, y: by, w: 230, h: 50, label: `Next: ${next.title}`, primary: true, size: 17, action: () => app.go('hunt', next) });
     else if (!won) button(app, ctx, { x: 540, y: by, w: 230, h: 50, label: 'Try again', primary: true, action: () => app.go('hunt', def) });
