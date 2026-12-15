@@ -52,7 +52,13 @@ export function createTitleScreen(app) {
 
     const facts = `${DISTRICTS.length} districts  ·  ${CASES.length} cases  ·  ${total} hidden differences  ·  ${totalStars(app.save)} / ${CASES.length * 3} stars`;
     text(ctx, facts, 640, 770, { size: 16, weight: 'bold', align: 'center', colour: COLOURS.dim, spacing: 1 });
-    if (self.help) drawHelp(ctx);
+    if (self.help) {
+      drawHelp(ctx);
+      // The overlay takes every click: the menu buttons under it stand down until it closes.
+      app.buttons.length = 0;
+      app.focus = 0;
+      app.buttons.push({ x: 0, y: 0, w: VIEW.width, h: VIEW.height, label: 'Close help', action: () => { self.help = false; } });
+    }
   };
   return self;
 }
@@ -99,5 +105,5 @@ function drawHelp(ctx) {
     text(ctx, k.toUpperCase(), 290, 236 + i * 58, { size: 15, weight: 'bold', colour: COLOURS.stamp, spacing: 2 });
     text(ctx, v, 400, 236 + i * 58, { size: 17, colour: INK });
   });
-  text(ctx, 'Press Enter or Esc to close', 640, 668, { size: 15, align: 'center', colour: '#6a5a4a' });
+  text(ctx, 'Click anywhere, or press Enter or Esc, to close', 640, 668, { size: 15, align: 'center', colour: '#6a5a4a' });
 }

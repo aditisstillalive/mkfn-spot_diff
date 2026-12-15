@@ -4,7 +4,8 @@
 //
 // Type spec: { box: [x, y, w, h] in local units around the prop's base point, palette: { key:
 // colours }, edits: [{ k: 'colour' | 'count' | 'shape', key, at: [x, y, w, h], min, max, n }],
-// generic: kinds of whole-prop edits it allows (missing, moved, size, flip), defaults(rng),
+// generic: kinds of whole-prop edits it allows (missing, moved, size, flip), canFlip(p) when a
+// flip only shows for some variants, defaults(rng),
 // draw(ctx, p) in local units }.
 
 /** Every registered prop type by name; the district prop sets add themselves (scenes/index.js). */

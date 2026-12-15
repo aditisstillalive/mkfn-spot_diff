@@ -69,6 +69,7 @@ function listCandidates(props, tier) {
     const edits = [...(T.edits ?? []).map((e) => ({ kind: e.k, edit: e })), ...(T.generic ?? []).map((k) => ({ kind: k, edit: null }))];
     for (const c of edits) {
       if (!tier.kinds.includes(c.kind)) continue;
+      if (c.kind === 'flip' && T.canFlip && !T.canFlip(p)) continue;
       const box = c.edit ? toScene(p, c.edit.at) : propBox(p);
       out.push({ i, kind: c.kind, edit: c.edit, box });
     }
@@ -127,7 +128,8 @@ export function forge(props, count, tierIndex, rng) {
     const edited = applyEdit(props[cand.i], cand, rng, tier);
     if (!edited) continue;
     let box = cand.box;
-    if (cand.kind === 'moved' || cand.kind === 'size') box = unionBox(box, propBox(edited));
+    if (cand.kind === 'moved' || cand.kind === 'size' || cand.kind === 'flip') box = unionBox(box, propBox(edited));
+    if (box !== cand.box && covered(props, cand.i, box)) continue;
     if (box[0] < 4 || box[1] < 4 || box[0] + box[2] > 636 || box[1] + box[3] > 476) continue;
     const padded = grow(box, 10);
     if (diffs.some((d) => overlapArea(padded, grow(d.box, 10)) > 0)) continue;

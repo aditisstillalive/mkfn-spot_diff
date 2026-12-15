@@ -105,6 +105,7 @@ export const REEF_PROPS = {
     palette: { c: ['#8a5a34', '#6b4128', '#a9733f'] },
     edits: [{ k: 'shape', key: 'v', at: [-28, -40, 56, 24], n: 2 }, { k: 'colour', key: 'c', at: [-24, -22, 48, 22] }],
     generic: ['missing', 'flip'],
+    canFlip: (p) => p.v === 1,
     defaults: (r) => ({ c: r.pick(['#8a5a34', '#6b4128']), v: r.int(0, 1) }),
     draw(ctx, p) {
       if (p.v === 1) { glow(ctx, 0, -24, 34, '#ffd36b', 0.6); poly(ctx, [-24, -22, -30, -40, 20, -46, 24, -22]); fillInk(ctx, shade(p.c, 0.1)); for (let x = -16; x <= 16; x += 8) { circle(ctx, x, -24, 4); fillInk(ctx, '#f6c445', 1); } }

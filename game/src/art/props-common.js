@@ -90,7 +90,7 @@ export const COMMON_PROPS = {
     box: [-13, -11, 26, 20],
     palette: { c: ['#f0a630', '#3a86c8', '#e8505b', '#f2efe4', '#8d5bc1'] },
     edits: [{ k: 'colour', key: 'c', at: [-13, -11, 26, 20] }],
-    generic: ['missing', 'moved', 'flip'],
+    generic: ['missing', 'moved'],
     defaults: (r) => ({ c: r.pick(['#f0a630', '#3a86c8', '#e8505b', '#8d5bc1']) }),
     draw(ctx, p) {
       ellipse(ctx, -6, -4, 7, 6, -0.4); fillInk(ctx, p.c, 1.3);

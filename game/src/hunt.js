@@ -63,7 +63,9 @@ export function markSpot(h, x, y) {
   if (h.status !== 'play') return { result: 'locked' };
   if (h.t < h.lockedUntil) return { result: 'locked' };
   h.clicks += 1;
-  const diff = h.diffs.find((d) => hitsDifference(d, x, y));
+  // Where hit areas overlap, an unfound difference wins over one already marked.
+  const hits = h.diffs.filter((d) => hitsDifference(d, x, y));
+  const diff = hits.find((d) => !d.found) ?? hits[0];
   if (diff && diff.found) return { result: 'repeat', diff };
   if (diff) {
     diff.found = true;

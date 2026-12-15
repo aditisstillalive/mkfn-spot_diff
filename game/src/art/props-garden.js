@@ -182,7 +182,7 @@ export const GARDEN_PROPS = {
     layer: 2,
     box: [-10, -88, 20, 88],
     edits: [{ k: 'shape', key: 'v', at: [-10, -32, 20, 32], n: 3 }],
-    generic: ['missing', 'flip'],
+    generic: ['missing'],
     defaults: (r) => ({ v: r.int(0, 2) }),
     draw(ctx, p) {
       rect(ctx, -2, -86, 4, 60); fillInk(ctx, '#a9733f', 1.4);

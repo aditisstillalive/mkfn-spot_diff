@@ -7,7 +7,7 @@ import { CASES, DISTRICTS } from '../campaign.js';
 import { caseThumbnail, planCase, totalDifferences } from '../casefile.js';
 import { isUnlocked, totalStars } from '../save.js';
 import { INK } from '../art/ink.js';
-import { COLOURS, button, drawDesk, stamp, stars, text } from '../ui.js';
+import { COLOURS, FONTS, button, drawDesk, stamp, stars, text } from '../ui.js';
 
 const THUMB = { w: 136, h: 102, gap: 14 };
 const BLOCK = { w: 600, h: 218 };
@@ -45,6 +45,18 @@ export function createBoardScreen(app) {
   return self;
 }
 
+/** Shrinks a card title from 12px to 10px to fit `width`, then trims it with an ellipsis. */
+function fitTitle(ctx, str, width) {
+  ctx.save();
+  let size = 12;
+  const measure = (s) => { ctx.font = `bold ${size}px ${FONTS.sans}`; return ctx.measureText(s).width; };
+  while (size > 10 && measure(str) > width) size -= 0.5;
+  let out = str;
+  while (measure(out) > width && out.length > 4) out = `${out.slice(0, -2).trimEnd()}…`;
+  ctx.restore();
+  return { str: out, size };
+}
+
 function drawCaseCard(app, ctx, c, x, y, open, rot) {
   const { w, h } = THUMB;
   const got = app.save.stars[c.id] ?? 0;
@@ -59,7 +71,8 @@ function drawCaseCard(app, ctx, c, x, y, open, rot) {
   ctx.drawImage(thumb, -w / 2, -h / 2, w, h);
   if (!open) { ctx.fillStyle = 'rgba(14,26,24,0.7)'; ctx.fillRect(-w / 2, -h / 2, w, h); }
   ctx.restore();
-  text(ctx, `${c.number}. ${c.title}`, x, y + h + 16, { size: 12, weight: 'bold', colour: INK });
+  const title = fitTitle(ctx, `${c.number}. ${c.title}`, w + 4);
+  text(ctx, title.str, x, y + h + 16, { size: title.size, weight: 'bold', colour: INK });
   const n = planCase(c).forged.diffs.length;
   text(ctx, `${n} differences`, x, y + h + 31, { size: 11, weight: 'bold', colour: '#7a5a3a' });
   if (c.modifier) {

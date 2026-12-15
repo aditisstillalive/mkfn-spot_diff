@@ -3,15 +3,23 @@
 // so the frame is the game's own render of that moment, the same on every run.
 
 import { CASES } from './campaign.js';
-import { markSpot } from './hunt.js';
+import { stepHunt } from './hunt.js';
+import { stepFx } from './fx.js';
+
+/** Lets `dt` seconds pass the way the frame loop would: the clock, the streak window, the popups. */
+function pass(screen, dt) {
+  const h = screen.hunt;
+  if (h.timeLeft - dt < 1) h.timeLeft = dt + 1;
+  stepHunt(h, dt);
+  stepFx(screen.fx, dt);
+}
 
 function play(screen, plan) {
-  const h = screen.hunt;
   screen.intro = 0;
   for (const step of plan) {
-    h.t += step.wait ?? 0;
-    h.timeLeft = Math.max(1, h.timeLeft - (step.wait ?? 0));
+    pass(screen, step.wait ?? 0);
     if (step.find !== undefined) {
+      const h = screen.hunt;
       const d = h.diffs.filter((x) => !x.found)[step.find];
       screen.mark(d.cx, d.cy, step.panel ?? 1);
     }
@@ -25,8 +33,10 @@ export function stageShot(name, app, SCREENS) {
   app.audio.setMuted(true);
   const byId = (id) => CASES.find((c) => c.id === id);
   if (name === 'board') {
-    CASES.slice(0, 11).forEach((c, i) => { app.save.stars[c.id] = [3, 3, 2, 3, 2, 3, 1, 3, 2, 2, 1][i]; });
-    app.save.found = 98;
+    // Cases 1-19 solved (14 and 19 are the ones shots 4 and 3 show), 20 open, the loft still sealed.
+    const got = [3, 3, 2, 3, 2, 3, 1, 3, 2, 2, 1, 3, 2, 3, 2, 1, 3, 2, 2];
+    CASES.slice(0, got.length).forEach((c, i) => { app.save.stars[c.id] = got[i]; });
+    app.save.found = 186;
     app.screen = SCREENS.board(app);
     return;
   }
@@ -52,25 +62,29 @@ export function stageShot(name, app, SCREENS) {
     s.hunt.timeLeft = 11.4;
     s.hunt.hintReadyAt = 0;
     play(s, [{ wait: 0.8, hint: true }]);
-    // Aim the loupe at the open difference nearest the middle, so the frame shows it at work.
-    const open = s.hunt.diffs.filter((d) => !d.found).sort((a, b) => Math.hypot(a.cx - 320, a.cy - 240) - Math.hypot(b.cx - 320, b.cy - 240))[0];
+    // Aim the loupe at an open difference well clear of the inked rings, leaning to the middle.
+    const found = s.hunt.diffs.filter((d) => d.found);
+    const clearance = (d) => Math.min(...found.map((f) => Math.hypot(f.cx - d.cx, f.cy - d.cy)));
+    const score = (d) => Math.min(clearance(d), 170) - 0.25 * Math.hypot(d.cx - 320, d.cy - 240);
+    const open = s.hunt.diffs.filter((d) => !d.found).sort((a, b) => score(b) - score(a))[0];
     s.hunt.hint = { ...s.hunt.hint, diff: open.id, x: open.cx + 14, y: open.cy - 10 };
-    s.hunt.t += 1.2;
+    pass(s, 1.2);
+    s.hunt.timeLeft = 11.4;
     s.fx.items = [];
     app.keyboardFocus = true;
     s.cursor = { x: 470, y: 380 };
     app.screen = s;
     return;
   }
-  // The cover: Lantern Row mid-hunt, five found on a streak, the last ring still drawing.
+  // The cover: Lantern Row mid-hunt, four clean finds in a row (streak x4), the last ring still
+  // drawing and its score popup lifting off; the older popups have run out on their own.
   const s = SCREENS.hunt(app, byId('market-3'));
-  play(s, [{ wait: 14, find: 3 }, { wait: 11, find: 0 }, { wait: 4, find: 2 }, { wait: 3.5, find: 4, panel: 0 }, { wait: 2.5, find: 1 }]);
-  s.hunt.t += 0.25;
-  s.hunt.timeLeft = s.hunt.timeTotal * 0.38;
+  play(s, [{ wait: 14, find: 3 }, { wait: 4, find: 2 }, { wait: 3.5, find: 4, panel: 0 }, { wait: 2.5, find: 1 }]);
+  pass(s, 0.3);
+  s.hunt.timeLeft = s.hunt.timeTotal * 0.42;
   // The twin crosshair, hovering near an unfound difference on both cards.
   const next = s.hunt.diffs.find((d) => !d.found);
   app.keyboardFocus = true;
   s.cursor = { x: next.cx - 40, y: next.cy + 30 };
-  s.fx.items = s.fx.items.filter((it) => it.kind !== 'text' || it.text.startsWith('+') && !it.text.endsWith('s'));
   app.screen = s;
 }
