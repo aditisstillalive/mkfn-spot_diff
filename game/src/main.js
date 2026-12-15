@@ -5,14 +5,18 @@
 // ?shot=<name> stages a fixed scene for a screenshot instead (see shots.js).
 
 import { VIEW } from './config.js';
+import { installScenes } from './casefile.js';
+import { createHuntScreen } from './screens/hunt-screen.js';
+import { createResultsScreen } from './screens/results-screen.js';
+import { createBoardScreen } from './screens/board-screen.js';
+import { createTitleScreen } from './screens/title-screen.js';
 import { createAudio } from './audio.js';
 import { createInput } from './input.js';
 import { loadSave, writeSave } from './save.js';
-import { createTitleScreen } from './screens/title-screen.js';
-import { createBoardScreen } from './screens/board-screen.js';
-import { createHuntScreen } from './screens/hunt-screen.js';
-import { createResultsScreen } from './screens/results-screen.js';
 import { stageShot } from './shots.js';
+import { SCENE_COMPOSERS } from './scenes/index.js';
+
+installScenes(SCENE_COMPOSERS);
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');

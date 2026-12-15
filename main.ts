@@ -12,7 +12,7 @@
 //
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
@@ -37,25 +37,65 @@ function stageOutput(): void {
   if (existsSync(join(root, 'screenshots'))) cpSync(join(root, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 }
 
-/** Lists the screenshots buildDossier will read, with what is wrong with each, for a readable failure. */
+/** Pixel size of a PNG (IHDR) or baseline/progressive JPEG (SOF marker); null when unreadable. */
+function imageSize(file: string): { w: number; h: number } | null {
+  const b = readFileSync(file);
+  if (b.length > 24 && b.readUInt32BE(0) === 0x89504e47) return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+  if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 9 < b.length) {
+    if (b[i] !== 0xff) return null;
+    const marker = b[i + 1]!;
+    const len = b.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) return { w: b.readUInt16BE(i + 7), h: b.readUInt16BE(i + 5) };
+    i += 2 + len;
+  }
+  return null;
+}
+
+/**
+ * The gate's screenshot rules (RULES.txt, "The gate": 3 to 4 images, each at most 256 KiB, its long side at most 1280
+ * and its short side at least 480 pixels), checked before the dossier is built so a bad shot fails here, by name.
+ */
 function screenshotProblems(): string[] {
   const dir = join(out, 'screenshots');
   const names = readdirSync(dir).filter((n) => !n.startsWith('.')).sort();
   const problems: string[] = [];
   if (names.length < 3 || names.length > caps.screenshots!.max!) problems.push(`screenshots/ holds ${names.length} images (3 to 4 wanted)`);
   for (const n of names) {
-    const bytes = statSync(join(dir, n)).size;
+    const file = join(dir, n);
+    const bytes = statSync(file).size;
     if (bytes > caps.screenshots!.max_bytes!) problems.push(`screenshots/${n} is ${bytes} bytes (max ${caps.screenshots!.max_bytes})`);
+    const size = imageSize(file);
+    if (!size) problems.push(`screenshots/${n} is not a PNG or JPEG this program can read`);
+    else if (Math.max(size.w, size.h) > 1280 || Math.min(size.w, size.h) < 480) problems.push(`screenshots/${n} is ${size.w}x${size.h} (long side at most 1280, short side at least 480)`);
   }
   return problems;
 }
 
+/** Counts the files under a directory and their bytes, for the summary line. */
+function tally(dir: string): { files: number; bytes: number } {
+  let files = 0;
+  let bytes = 0;
+  for (const e of readdirSync(dir, { withFileTypes: true, recursive: true })) {
+    if (!e.isFile()) continue;
+    files += 1;
+    bytes += statSync(join(e.parentPath, e.name)).size;
+  }
+  return { files, bytes };
+}
+
 stageOutput();
+const problems = screenshotProblems();
+for (const p of problems) console.error(`main.ts: ${p}`);
 try {
-  writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
+  const dossier = buildDossier(out, caps);
+  writeFileSync(join(out, 'dossier.json'), dossier);
+  const game = tally(join(out, 'game'));
+  console.log(`main.ts: Second Glance handed in: game/ ${game.files} files, ${game.bytes} bytes; dossier.json ${dossier.byteLength} bytes`);
+  if (problems.length > 0) process.exitCode = 1;
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   console.error(`main.ts: no dossier.json written: ${err.message}`);
-  for (const p of screenshotProblems()) console.error(`  ${p}`);
   process.exitCode = 1;
 }

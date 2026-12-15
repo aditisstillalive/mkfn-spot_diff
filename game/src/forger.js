@@ -3,7 +3,6 @@
 // gone, moved, resized or mirrored), drops edits that are too small for the case's tier or covered
 // by props painted on top, then picks a varied, non-overlapping set and applies them.
 
-import { RULES } from './config.js';
 import { TYPES, overlapArea, propBox, toScene, unionBox } from './art/catalog.js';
 
 /** What a tier of case allows: the kinds of edit and the smallest part (scene px) worth hiding. */
@@ -137,12 +136,4 @@ export function forge(props, count, tierIndex, rng) {
     diffs.push({ id: diffs.length, kind: cand.kind, box, cx: box[0] + box[2] / 2, cy: box[1] + box[3] / 2, side, prop: props[cand.i].t });
   }
   return { left, right, diffs };
-}
-
-/** True when scene point (x, y) lands on difference `d`: inside its padded box, or near its centre. */
-export function hitsDifference(d, x, y) {
-  const pad = 8;
-  const [bx, by, bw, bh] = d.box;
-  if (x >= bx - pad && x <= bx + bw + pad && y >= by - pad && y <= by + bh + pad) return true;
-  return Math.hypot(x - d.cx, y - d.cy) <= RULES.minRadius;
 }

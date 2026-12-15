@@ -3,14 +3,15 @@
 // case board). Built once per case and cached.
 
 import { SCENE } from './config.js';
+import { forge } from './forger.js';
+import { CASES } from './campaign.js';
 import { createRng, mixSeed } from './rng.js';
 import { paintScene } from './art/catalog.js';
 import { finishPostcard } from './art/paper.js';
-import { forge } from './forger.js';
-import { CASES } from './campaign.js';
 
 /** Offscreen postcard resolution, as a multiple of the 640x480 scene. */
 const CARD_SCALE = 1.5;
+const composers = {};
 const cache = new Map();
 const plans = new Map();
 const thumbs = new Map();
@@ -26,10 +27,15 @@ function paintCard(scene, props, scale) {
   return c;
 }
 
+/** Installs the scene composers by district scene id (done once at boot from scenes/index.js). */
+export function installScenes(map) {
+  Object.assign(composers, map);
+}
+
 /** Composes the case's scene and forges its copy, without painting: { scene, forged }. */
 export function planCase(def) {
   if (plans.has(def.id)) return plans.get(def.id);
-  const scene = def.district.compose(createRng(def.seed));
+  const scene = composers[def.district.scene](createRng(def.seed));
   const forged = forge(scene.props, def.count, def.tier, createRng(mixSeed(def.seed, 77)));
   const plan = { scene, forged };
   plans.set(def.id, plan);

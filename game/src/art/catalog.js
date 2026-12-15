@@ -7,15 +7,13 @@
 // generic: kinds of whole-prop edits it allows (missing, moved, size, flip), defaults(rng),
 // draw(ctx, p) in local units }.
 
-import { COMMON_PROPS } from './props-common.js';
-import { HARBOUR_PROPS } from './props-harbour.js';
-import { MARKET_PROPS } from './props-market.js';
-import { GARDEN_PROPS } from './props-garden.js';
-import { ALPINE_PROPS } from './props-alpine.js';
-import { REEF_PROPS } from './props-reef.js';
-import { LOFT_PROPS } from './props-loft.js';
+/** Every registered prop type by name; the district prop sets add themselves (scenes/index.js). */
+export const TYPES = {};
 
-export const TYPES = { ...COMMON_PROPS, ...HARBOUR_PROPS, ...MARKET_PROPS, ...GARDEN_PROPS, ...ALPINE_PROPS, ...REEF_PROPS, ...LOFT_PROPS };
+/** Adds prop sets ({ name: spec }) to the catalog. */
+export function registerProps(...sets) {
+  for (const set of sets) Object.assign(TYPES, set);
+}
 
 /** Places a prop of type `t` at (x, y), scale s, with fields drawn from the type's defaults then `over`. */
 export function spawn(t, x, y, s, rng, over = {}) {

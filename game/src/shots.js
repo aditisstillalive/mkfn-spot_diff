@@ -31,6 +31,14 @@ export function stageShot(name, app, SCREENS) {
     return;
   }
   if (name === 'title') { app.screen = SCREENS.title(app); return; }
+  if (name === 'case') {
+    // Any case by id, three differences in: for checking every district's scenes.
+    const s = SCREENS.hunt(app, byId(new URLSearchParams(window.location.search).get('id')) ?? CASES[0]);
+    play(s, [{ wait: 5, find: 0 }, { wait: 5, find: 0 }, { wait: 5, find: 0 }]);
+    s.fx.items = [];
+    app.screen = s;
+    return;
+  }
   if (name === 'results') {
     const s = SCREENS.hunt(app, byId('market-2'));
     play(s, s.hunt.diffs.map((_, i) => ({ wait: i === 3 ? 9 : 3.2, find: 0 })));

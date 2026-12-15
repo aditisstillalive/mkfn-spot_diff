@@ -3,7 +3,6 @@
 // Pure state and rules: no drawing, no sound.
 
 import { RULES } from './config.js';
-import { hitsDifference } from './forger.js';
 
 export function createHunt(def, diffs) {
   return {
@@ -28,6 +27,14 @@ export function createHunt(def, diffs) {
     stars: 0,
     bonus: 0,
   };
+}
+
+/** True when scene point (x, y) lands on difference `d`: inside its padded box, or near its centre. */
+export function hitsDifference(d, x, y) {
+  const pad = 8;
+  const [bx, by, bw, bh] = d.box;
+  if (x >= bx - pad && x <= bx + bw + pad && y >= by - pad && y <= by + bh + pad) return true;
+  return Math.hypot(x - d.cx, y - d.cy) <= RULES.minRadius;
 }
 
 export const remaining = (h) => h.diffs.filter((d) => !d.found).length;

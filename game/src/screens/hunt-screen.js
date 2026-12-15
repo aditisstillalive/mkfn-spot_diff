@@ -3,9 +3,9 @@
 // pointing on the other card, the evidence ledger of found differences, and the pause sheet.
 
 import { KIND_LABEL, PANELS, PANEL_SCALE, RULES, SCENE, VIEW } from '../config.js';
+import { accuracy, createHunt, foundCount, hintRadius, markSpot, remaining, stepHunt, useHint } from '../hunt.js';
 import { MODIFIERS } from '../campaign.js';
 import { openCaseFile } from '../casefile.js';
-import { accuracy, createHunt, foundCount, hintRadius, markSpot, remaining, stepHunt, useHint } from '../hunt.js';
 import { burst, createFx, cross, drawFx, flash, floatText, stepFx } from '../fx.js';
 import { createRng } from '../rng.js';
 import { INK } from '../art/ink.js';
@@ -112,7 +112,7 @@ export function createHuntScreen(app, def) {
   self.onAction = (a) => {
     if (a === 'pause' || a === 'back') { if (hunt.status === 'play') togglePause(); return true; }
     if (self.paused) return false;
-    if (self.intro > 0 && a === 'confirm') { self.intro = 0; return true; }
+    if (self.intro > 0) { if (a === 'confirm') self.intro = 0; return true; }
     if (a === 'hint') { askHint(); return true; }
     if (a === 'confirm') { app.keyboardFocus = true; mark(self.cursor.x, self.cursor.y, 1); return true; }
     if (['left', 'right', 'up', 'down'].includes(a)) { app.keyboardFocus = true; return true; }

@@ -24,6 +24,7 @@ export function composeAlpine(rng) {
     const s = t === 'fir' ? 0.9 : 1;
     props.push(spawn(t, 34 + i * 64 + rng.range(-8, 8), 410 + rng.range(-12, 40), s, rng, { flip: rng.chance(0.5) }));
   });
+  for (let i = 0; i < 4; i += 1) props.push(spawn(rng.pick(['snowman', 'woodpile', 'sled', 'mailbox']), 60 + i * 160 + rng.range(-30, 30), 352 + rng.range(-8, 8), 0.8, rng, { layer: 2.5, flip: rng.chance(0.5) }));
   for (let i = 0; i < 3; i += 1) props.push(spawn('robin', rng.range(40, 600), rng.range(150, 230), 1.1, rng, { flip: rng.chance(0.5) }));
 
   const flakes = [];

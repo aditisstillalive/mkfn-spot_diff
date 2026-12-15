@@ -1,44 +1,38 @@
-// The campaign: six districts of the city, each a theme with its own scene composer, and the
+// The campaign: six districts of the city, each a theme painted by its own scene composer, and the
 // cases inside them. Difficulty rises across the whole run: more differences, smaller parts,
 // subtler colours, new kinds of edit (counts, sizes, mirror flips), and late cases where the
 // forgery is printed back to front. A daily forgery draws a fresh case from the date.
 
 import { mixSeed } from './rng.js';
-import { composeHarbour } from './scenes/harbour.js';
-import { composeMarket } from './scenes/market.js';
-import { composeGarden } from './scenes/garden.js';
-import { composeAlpine } from './scenes/alpine.js';
-import { composeReef } from './scenes/reef.js';
-import { composeLoft } from './scenes/loft.js';
 
 export const DISTRICTS = [
   {
-    id: 'harbour', name: 'Gullwick Harbour', accent: '#5fb0c8', compose: composeHarbour,
+    id: 'harbour', name: 'Gullwick Harbour', accent: '#5fb0c8', scene: 'harbour',
     blurb: 'Fishing postcards from the quay. The forger is new at this.',
     cases: ['The Dawn Catch', 'Lighthouse Keeper', 'Gulls Over Pier Nine', 'The Regatta Swindle'],
   },
   {
-    id: 'market', name: 'Lantern Row', accent: '#ff9a4a', compose: composeMarket,
+    id: 'market', name: 'Lantern Row', accent: '#ff9a4a', scene: 'market',
     blurb: 'Night-market cards, all lantern glow. Colours lie after dark.',
     cases: ['Moon-Kite Stall', 'Teapot Alley', 'The Paper Lantern Job', 'Midnight Ledger'],
   },
   {
-    id: 'garden', name: 'Glasshouse Gardens', accent: '#8fcf5c', compose: composeGarden,
+    id: 'garden', name: 'Glasshouse Gardens', accent: '#8fcf5c', scene: 'garden',
     blurb: 'Botanical prints. Petals counted, pots swapped, snails mirrored.',
     cases: ['Potting Bench', 'The Sunflower Census', 'Snail Mail', 'Greenhouse Heist'],
   },
   {
-    id: 'alpine', name: 'Pinefold Peaks', accent: '#a8d0f0', compose: composeAlpine,
+    id: 'alpine', name: 'Pinefold Peaks', accent: '#a8d0f0', scene: 'alpine',
     blurb: 'Snowbound hamlet cards. Falling snow hides the small stuff.',
     cases: ['First Snowfall', 'The Woodpile Count', 'Deer at the Gate', 'Whiteout Proofs'],
   },
   {
-    id: 'reef', name: 'Coral Hollow', accent: '#5fe0d0', compose: composeReef,
+    id: 'reef', name: 'Coral Hollow', accent: '#5fe0d0', scene: 'reef',
     blurb: 'Underwater prints. Fish turn, stripes multiply, the copy is mirrored.',
     cases: ['Shallow Water', 'The Striped School', 'Sunken Chest', 'The Mirror Tide'],
   },
   {
-    id: 'loft', name: "Clockmaker's Loft", accent: '#e2ad4a', compose: composeLoft,
+    id: 'loft', name: "Clockmaker's Loft", accent: '#e2ad4a', scene: 'loft',
     blurb: 'The forger’s own workshop. Every hand on every clock is a suspect.',
     cases: ['Ticking Shelves', 'The Wrong Hour', 'Candle and Gear', 'The Master Forgery'],
   },
