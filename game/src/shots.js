@@ -77,10 +77,12 @@ export function stageShot(name, app, SCREENS) {
     return;
   }
   // The cover: Lantern Row mid-hunt, four clean finds in a row (streak x4), the last ring still
-  // drawing and its score popup lifting off; the older popups have run out on their own.
+  // drawing and its sparks still flying.
   const s = SCREENS.hunt(app, byId('market-3'));
   play(s, [{ wait: 14, find: 3 }, { wait: 4, find: 2 }, { wait: 3.5, find: 4, panel: 0 }, { wait: 2.5, find: 1 }]);
   pass(s, 0.3);
+  // The HUD already shows the score and the x4 streak; popups over the card art would hide it.
+  s.fx.items = s.fx.items.filter((it) => it.kind !== 'text');
   s.hunt.timeLeft = s.hunt.timeTotal * 0.42;
   // The twin crosshair, hovering near an unfound difference on both cards.
   const next = s.hunt.diffs.find((d) => !d.found);
