@@ -16,7 +16,7 @@ export function burst(fx, x, y, colour, count = 18) {
 }
 
 export function floatText(fx, x, y, text, colour, size = 24) {
-  fx.items.push({ kind: 'text', x, y, text, colour, size, life: 1.2, age: 0 });
+  fx.items.push({ kind: 'text', x: Math.max(80, Math.min(1200, x)), y, text, colour, size, life: 1.2, age: 0 });
 }
 
 export function cross(fx, x, y) {

@@ -14,7 +14,7 @@ export function createResultsScreen(app, { def, hunt, file }) {
   const won = hunt.status === 'won';
   const best = won ? recordCase(app.save, def.id, hunt.stars, hunt.score, foundCount(hunt)) : false;
   const index = CASES.indexOf(def);
-  const next = CASES[index + 1];
+  const next = index >= 0 ? CASES[index + 1] : null;
   const self = { name: 'results', clock: 0 };
   app.announce(won ? `Forgery exposed. ${hunt.stars} stars. Score ${hunt.score}.` : `The forger escaped. ${foundCount(hunt)} of ${hunt.diffs.length} found.`);
   app.audio.stamp();
@@ -27,7 +27,7 @@ export function createResultsScreen(app, { def, hunt, file }) {
     drawDesk(ctx, VIEW.width, VIEW.height);
     ctx.fillStyle = COLOURS.paper;
     ctx.beginPath(); ctx.roundRect(30, 30, 470, 740, 12); ctx.fill();
-    text(ctx, `CASE ${def.number}  ·  ${def.district.name.toUpperCase()}`, 60, 76, { size: 14, weight: 'bold', colour: '#7a5a3a', spacing: 2 });
+    text(ctx, `${def.label}  ·  ${def.district.name.toUpperCase()}`, 60, 76, { size: 14, weight: 'bold', colour: '#7a5a3a', spacing: 2 });
     text(ctx, def.title, 60, 118, { size: 34, font: 'serif', weight: 'bold', colour: INK });
     const k = Math.min(1, self.clock / 0.25);
     stamp(ctx, 265, 200, won ? 'FORGERY EXPOSED' : 'FORGER ESCAPED', COLOURS.stamp, -0.12, 30 * (2 - k), 0.95 * k);
@@ -70,7 +70,7 @@ export function createResultsScreen(app, { def, hunt, file }) {
     const by = 724;
     if (won && next) button(app, ctx, { x: 540, y: by, w: 230, h: 50, label: `Next: ${next.title}`, primary: true, size: 17, action: () => app.go('hunt', next) });
     else if (!won) button(app, ctx, { x: 540, y: by, w: 230, h: 50, label: 'Try again', primary: true, action: () => app.go('hunt', def) });
-    else button(app, ctx, { x: 540, y: by, w: 230, h: 50, label: 'Campaign closed!', primary: true, action: () => app.go('board') });
+    else button(app, ctx, { x: 540, y: by, w: 230, h: 50, label: index >= 0 ? 'Campaign closed!' : 'Back to the bureau', primary: true, size: 17, action: () => app.go(index >= 0 ? 'board' : 'title') });
     if (won) button(app, ctx, { x: 784, y: by, w: 200, h: 50, label: 'Replay case', action: () => app.go('hunt', def) });
     button(app, ctx, { x: 998, y: by, w: 252, h: 50, label: 'Case board', key: 'Esc', action: () => app.go('board') });
   };

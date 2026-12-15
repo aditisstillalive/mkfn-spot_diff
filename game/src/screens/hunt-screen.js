@@ -3,7 +3,7 @@
 // pointing on the other card, the evidence ledger of found differences, and the pause sheet.
 
 import { KIND_LABEL, PANELS, PANEL_SCALE, RULES, SCENE, VIEW } from '../config.js';
-import { CASES } from '../campaign.js';
+import { MODIFIERS } from '../campaign.js';
 import { openCaseFile } from '../casefile.js';
 import { accuracy, createHunt, foundCount, hintRadius, markSpot, remaining, stepHunt, useHint } from '../hunt.js';
 import { burst, createFx, cross, drawFx, flash, floatText, stepFx } from '../fx.js';
@@ -12,7 +12,7 @@ import { INK } from '../art/ink.js';
 import { COLOURS, button, cardFrame, drawDesk, formatTime, stamp, text } from '../ui.js';
 
 const MARK = '#35e0a0';
-const LEDGER = { x: 30, y: 588, slot: 104, gap: 8, h: 118 };
+const LEDGER = { x: 30, y: 590, width: 1120, gap: 8, h: 150 };
 const INTRO = 1.6;
 
 export function createHuntScreen(app, def) {
@@ -26,14 +26,19 @@ export function createHuntScreen(app, def) {
     paused: false, intro: INTRO, endDelay: 0, lastTick: -1, clock: 0,
   };
 
+  self.mirrored = def.modifier === 'mirror';
+  const flipX = (panel) => panel === 1 && self.mirrored;
   const toScene = (x, y) => {
     for (let i = 0; i < 2; i += 1) {
       const p = PANELS[i];
-      if (x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h) return { panel: i, x: (x - p.x) / PANEL_SCALE, y: (y - p.y) / PANEL_SCALE };
+      if (x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h) {
+        const sx = (x - p.x) / PANEL_SCALE;
+        return { panel: i, x: flipX(i) ? SCENE.width - sx : sx, y: (y - p.y) / PANEL_SCALE };
+      }
     }
     return null;
   };
-  const toView = (panel, sx, sy) => ({ x: PANELS[panel].x + sx * PANEL_SCALE, y: PANELS[panel].y + sy * PANEL_SCALE });
+  const toView = (panel, sx, sy) => ({ x: PANELS[panel].x + (flipX(panel) ? SCENE.width - sx : sx) * PANEL_SCALE, y: PANELS[panel].y + sy * PANEL_SCALE });
 
   function mark(sx, sy, panel) {
     const r = markSpot(hunt, sx, sy);
@@ -137,7 +142,7 @@ function drawHud(ctx, s) {
   const def = s.def;
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.fillRect(0, 0, VIEW.width, 84);
-  text(ctx, `CASE ${def.number} / ${CASES.length}  ·  ${def.district.name.toUpperCase()}`, 30, 30, { size: 14, weight: 'bold', colour: def.district.accent, spacing: 2 });
+  text(ctx, `${def.label}  ·  ${def.district.name.toUpperCase()}${def.modifier ? `  ·  ${MODIFIERS[def.modifier].label}` : ''}`, 30, 30, { size: 14, weight: 'bold', colour: def.district.accent, spacing: 2 });
   text(ctx, def.title, 30, 66, { size: 30, font: 'serif', weight: 'bold' });
 
   // The counter: how many differences are left, and a pip for each.
@@ -194,24 +199,28 @@ function drawLoupeIcon(ctx, x, y, full, cooling) {
 function drawPanel(ctx, s, i, app) {
   const p = PANELS[i];
   const h = s.hunt;
+  const mirror = i === 1 && s.mirrored;
   cardFrame(ctx, p.x, p.y, p.w, p.h, 7);
-  ctx.drawImage(s.file.cards[i], p.x, p.y, p.w, p.h);
   ctx.save();
   ctx.beginPath(); ctx.rect(p.x, p.y, p.w, p.h); ctx.clip();
-  ctx.translate(p.x, p.y);
-  ctx.scale(PANEL_SCALE, PANEL_SCALE);
+  ctx.translate(mirror ? p.x + p.w : p.x, p.y);
+  ctx.scale(mirror ? -PANEL_SCALE : PANEL_SCALE, PANEL_SCALE);
+  ctx.drawImage(s.file.cards[i], 0, 0, SCENE.width, SCENE.height);
 
   // The loupe: everything outside it dims while it closes in.
   if (h.hint) {
     const r = hintRadius(h);
     ctx.save();
-    ctx.beginPath(); ctx.rect(0, 0, SCENE.width, SCENE.height); ctx.arc(h.hint.x, h.hint.y, r, 0, Math.PI * 2, true);
-    ctx.fillStyle = 'rgba(10,20,18,0.5)';
-    ctx.fill();
+    ctx.beginPath(); ctx.rect(0, 0, SCENE.width, SCENE.height);
+    ctx.moveTo(h.hint.x + r, h.hint.y); ctx.arc(h.hint.x, h.hint.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(10,20,18,0.55)';
+    ctx.fill('evenodd');
     ctx.lineWidth = 9; ctx.strokeStyle = INK;
     ctx.beginPath(); ctx.arc(h.hint.x, h.hint.y, r, 0, Math.PI * 2); ctx.stroke();
     ctx.lineWidth = 5; ctx.strokeStyle = COLOURS.teal;
     ctx.stroke();
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath(); ctx.arc(h.hint.x, h.hint.y, r - 9, Math.PI * 1.1, Math.PI * 1.45); ctx.stroke();
     const a = Math.PI / 4;
     ctx.lineWidth = 12; ctx.strokeStyle = INK;
     ctx.beginPath(); ctx.moveTo(h.hint.x + Math.cos(a) * r, h.hint.y + Math.sin(a) * r); ctx.lineTo(h.hint.x + Math.cos(a) * (r + 46), h.hint.y + Math.sin(a) * (r + 46)); ctx.stroke();
@@ -234,8 +243,10 @@ function drawPanel(ctx, s, i, app) {
     const bx = d.cx + rx * 0.72;
     const by = d.cy - ry * 0.72;
     ctx.beginPath(); ctx.arc(bx, by, 11, 0, Math.PI * 2); ctx.fillStyle = MARK; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
-    ctx.fillStyle = INK; ctx.font = `bold 13px ${'system-ui, sans-serif'}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(d.order), bx, by + 1);
+    ctx.save(); ctx.translate(bx, by); ctx.scale(mirror ? -1 : 1, 1);
+    ctx.fillStyle = INK; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(d.order), 0, 1);
+    ctx.restore();
   }
 
   // The twin crosshair: where the pointer (or the keyboard cursor) sits, shown on both cards.
@@ -246,7 +257,11 @@ function drawPanel(ctx, s, i, app) {
   else if (ptr.inside) {
     for (let j = 0; j < 2; j += 1) {
       const q = PANELS[j];
-      if (ptr.x >= q.x && ptr.x <= q.x + q.w && ptr.y >= q.y && ptr.y <= q.y + q.h) { cx = (ptr.x - q.x) / PANEL_SCALE; cy = (ptr.y - q.y) / PANEL_SCALE; }
+      if (ptr.x >= q.x && ptr.x <= q.x + q.w && ptr.y >= q.y && ptr.y <= q.y + q.h) {
+        cx = (ptr.x - q.x) / PANEL_SCALE;
+        if (j === 1 && s.mirrored) cx = SCENE.width - cx;
+        cy = (ptr.y - q.y) / PANEL_SCALE;
+      }
     }
   }
   if (cx !== null && h.status === 'play' && !s.paused) {
@@ -278,6 +293,10 @@ function drawPanel(ctx, s, i, app) {
   ctx.beginPath(); ctx.roundRect(p.x + 10, p.y + 10, i === 0 ? 108 : 196, 26, 4); ctx.fill();
   ctx.restore();
   text(ctx, p.label, p.x + 20, p.y + 28, { size: 14, weight: 'bold', spacing: 2, colour: i === 0 ? INK : '#fff4e0' });
+  if (mirror) {
+    ctx.save(); ctx.fillStyle = COLOURS.brass; ctx.beginPath(); ctx.roundRect(p.x + 214, p.y + 10, 148, 26, 4); ctx.fill(); ctx.restore();
+    text(ctx, '⇋ MIRROR PRINT', p.x + 224, p.y + 28, { size: 14, weight: 'bold', spacing: 1, colour: INK });
+  }
   if (h.status === 'won' && i === 1) stamp(ctx, p.x + p.w / 2, p.y + p.h / 2, 'FORGERY EXPOSED', COLOURS.stamp, -0.16, 40);
   if (h.status === 'lost' && i === 1) stamp(ctx, p.x + p.w / 2, p.y + p.h / 2, 'TIME UP', COLOURS.stamp, -0.16, 48);
   if (h.t < h.lockedUntil) {
@@ -295,28 +314,29 @@ function drawLedger(ctx, s) {
   const tally = Object.entries(kinds).map(([k, n]) => `${KIND_LABEL[k]} ${n}`).join('  ·  ');
   text(ctx, tally || 'no clippings yet', 230, LEDGER.y - 8, { size: 13, weight: 'bold', colour: COLOURS.dim, spacing: 1 });
   const ordered = [...h.diffs].sort((a, b) => (a.found === b.found ? a.order - b.order : a.found ? -1 : 1));
+  const slot = Math.min(118, (LEDGER.width - LEDGER.gap * (ordered.length - 1)) / ordered.length);
   ordered.forEach((d, i) => {
-    const x = LEDGER.x + i * (LEDGER.slot + LEDGER.gap);
+    const x = LEDGER.x + i * (slot + LEDGER.gap);
     const y = LEDGER.y;
     ctx.save();
     ctx.fillStyle = d.found ? COLOURS.paper : 'rgba(255,255,255,0.05)';
-    ctx.beginPath(); ctx.roundRect(x, y, LEDGER.slot, LEDGER.h, 8); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(x, y, slot, LEDGER.h, 8); ctx.fill();
     if (!d.found) { ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(244,234,213,0.35)'; ctx.lineWidth = 2; ctx.stroke(); }
     ctx.restore();
     if (d.found) {
-      drawClipping(ctx, s.file, d, x + 8, y + 8, LEDGER.slot - 16, 78);
-      text(ctx, KIND_LABEL[d.kind], x + LEDGER.slot / 2, y + LEDGER.h - 12, { size: 13, weight: 'bold', align: 'center', colour: INK, spacing: 1 });
-      ctx.beginPath(); ctx.arc(x + LEDGER.slot - 10, y + 10, 10, 0, Math.PI * 2); ctx.fillStyle = MARK; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
-      text(ctx, String(d.order), x + LEDGER.slot - 10, y + 15, { size: 12, weight: 'bold', align: 'center', colour: INK });
+      drawClipping(ctx, s.file, d, x + 6, y + 6, slot - 12, LEDGER.h - 36);
+      text(ctx, KIND_LABEL[d.kind], x + slot / 2, y + LEDGER.h - 12, { size: 13, weight: 'bold', align: 'center', colour: INK, spacing: 1 });
+      ctx.beginPath(); ctx.arc(x + slot - 10, y + 10, 10, 0, Math.PI * 2); ctx.fillStyle = MARK; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+      text(ctx, String(d.order), x + slot - 10, y + 15, { size: 12, weight: 'bold', align: 'center', colour: INK });
     } else {
-      text(ctx, '?', x + LEDGER.slot / 2, y + 66, { size: 44, font: 'serif', weight: 'bold', align: 'center', colour: 'rgba(244,234,213,0.25)' });
+      text(ctx, '?', x + slot / 2, y + 86, { size: 44, font: 'serif', weight: 'bold', align: 'center', colour: 'rgba(244,234,213,0.25)' });
     }
   });
-  const rx = LEDGER.x + 10 * (LEDGER.slot + LEDGER.gap) + 6;
+  const rx = LEDGER.x + LEDGER.width + 18;
   text(ctx, 'MISSES', rx, LEDGER.y + 18, { size: 12, weight: 'bold', colour: COLOURS.dim, spacing: 2 });
   text(ctx, String(h.misses), rx, LEDGER.y + 48, { size: 28, font: 'serif', weight: 'bold', colour: h.misses ? '#ff8a7a' : COLOURS.cream });
-  text(ctx, 'ACCURACY', rx, LEDGER.y + 76, { size: 12, weight: 'bold', colour: COLOURS.dim, spacing: 2 });
-  text(ctx, `${accuracy(h)}%`, rx, LEDGER.y + 104, { size: 24, font: 'serif', weight: 'bold' });
+  text(ctx, 'ACCURACY', rx, LEDGER.y + 86, { size: 12, weight: 'bold', colour: COLOURS.dim, spacing: 2 });
+  text(ctx, `${accuracy(h)}%`, rx, LEDGER.y + 116, { size: 24, font: 'serif', weight: 'bold' });
   text(ctx, 'Click a difference on either card  ·  Arrows + Space to mark by keyboard  ·  H loupe  ·  P pause  ·  M sound', 640, 782, { size: 14, align: 'center', colour: COLOURS.dim });
 }
 
@@ -346,9 +366,10 @@ function drawIntro(ctx, s) {
   ctx.globalAlpha = k;
   ctx.fillStyle = 'rgba(8,16,14,0.72)';
   ctx.fillRect(0, 90, VIEW.width, 470);
-  text(ctx, `CASE ${s.def.number}`, 640, 250, { size: 20, weight: 'bold', align: 'center', colour: s.def.district.accent, spacing: 4 });
+  text(ctx, s.def.label, 640, 250, { size: 20, weight: 'bold', align: 'center', colour: s.def.district.accent, spacing: 4 });
   text(ctx, s.def.title, 640, 310, { size: 52, font: 'serif', weight: 'bold', align: 'center' });
   text(ctx, `${s.hunt.diffs.length} differences  ·  ${formatTime(s.hunt.timeTotal)} on the clock`, 640, 360, { size: 22, align: 'center', colour: COLOURS.brass });
+  if (s.def.modifier) text(ctx, MODIFIERS[s.def.modifier].note, 640, 392, { size: 18, align: 'center', colour: COLOURS.cream });
   stamp(ctx, 640, 440, 'OPEN CASE', COLOURS.stamp, -0.1, 30);
   ctx.restore();
 }

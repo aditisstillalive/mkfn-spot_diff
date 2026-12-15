@@ -7,10 +7,12 @@ import { createRng, mixSeed } from './rng.js';
 import { paintScene } from './art/catalog.js';
 import { finishPostcard } from './art/paper.js';
 import { forge } from './forger.js';
+import { CASES } from './campaign.js';
 
 /** Offscreen postcard resolution, as a multiple of the 640x480 scene. */
 const CARD_SCALE = 1.5;
 const cache = new Map();
+const plans = new Map();
 const thumbs = new Map();
 
 function paintCard(scene, props, scale) {
@@ -24,11 +26,25 @@ function paintCard(scene, props, scale) {
   return c;
 }
 
+/** Composes the case's scene and forges its copy, without painting: { scene, forged }. */
+export function planCase(def) {
+  if (plans.has(def.id)) return plans.get(def.id);
+  const scene = def.district.compose(createRng(def.seed));
+  const forged = forge(scene.props, def.count, def.tier, createRng(mixSeed(def.seed, 77)));
+  const plan = { scene, forged };
+  plans.set(def.id, plan);
+  return plan;
+}
+
+/** How many differences the whole campaign hides, as the forger actually placed them. */
+export function totalDifferences() {
+  return CASES.reduce((sum, c) => sum + planCase(c).forged.diffs.length, 0);
+}
+
 /** The scene and its forgery for case `def`: { scene, diffs, cards: [original, forgery], scale }. */
 export function openCaseFile(def) {
   if (cache.has(def.id)) return cache.get(def.id);
-  const scene = def.district.compose(createRng(def.seed));
-  const forged = forge(scene.props, def.count, def.tier, createRng(mixSeed(def.seed, 77)));
+  const { scene, forged } = planCase(def);
   const file = {
     scene,
     diffs: forged.diffs,
@@ -43,7 +59,7 @@ export function openCaseFile(def) {
 export function caseThumbnail(def, width) {
   const key = `${def.id}@${width}`;
   if (thumbs.has(key)) return thumbs.get(key);
-  const scene = def.district.compose(createRng(def.seed));
+  const { scene } = planCase(def);
   const card = paintCard(scene, scene.props, width / SCENE.width);
   thumbs.set(key, card);
   return card;

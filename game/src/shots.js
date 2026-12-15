@@ -25,8 +25,8 @@ export function stageShot(name, app, SCREENS) {
   app.audio.setMuted(true);
   const byId = (id) => CASES.find((c) => c.id === id);
   if (name === 'board') {
-    CASES.slice(0, 7).forEach((c, i) => { app.save.stars[c.id] = [3, 3, 2, 3, 2, 3, 1][i]; });
-    app.save.found = 47;
+    CASES.slice(0, 11).forEach((c, i) => { app.save.stars[c.id] = [3, 3, 2, 3, 2, 3, 1, 3, 2, 2, 1][i]; });
+    app.save.found = 98;
     app.screen = SCREENS.board(app);
     return;
   }
@@ -39,12 +39,15 @@ export function stageShot(name, app, SCREENS) {
     return;
   }
   if (name === 'late') {
-    const s = SCREENS.hunt(app, byId('garden-3'));
+    const s = SCREENS.hunt(app, byId('reef-3'));
     play(s, [{ wait: 20, find: 2 }, { wait: 9, find: 4 }, { wait: 6, find: 0 }, { wait: 30, miss: [40, 40] }, { wait: 14, find: 1 }]);
     s.hunt.timeLeft = 11.4;
     s.hunt.hintReadyAt = 0;
     play(s, [{ wait: 0.8, hint: true }]);
-    s.hunt.t += 2.4;
+    // Aim the loupe at the open difference nearest the middle, so the frame shows it at work.
+    const open = s.hunt.diffs.filter((d) => !d.found).sort((a, b) => Math.hypot(a.cx - 320, a.cy - 240) - Math.hypot(b.cx - 320, b.cy - 240))[0];
+    s.hunt.hint = { ...s.hunt.hint, diff: open.id, x: open.cx + 14, y: open.cy - 10 };
+    s.hunt.t += 1.2;
     s.fx.items = [];
     app.keyboardFocus = true;
     s.cursor = { x: 470, y: 380 };

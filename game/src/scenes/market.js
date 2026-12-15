@@ -76,7 +76,6 @@ export function composeMarket(rng) {
       rect(ctx, 0, 350, 640, 5); fillInk(ctx, '#6a5a5a', 1.4);
       ctx.fillStyle = 'rgba(255,170,90,0.08)';
       ctx.fillRect(0, 0, 640, 480);
-      line(ctx, INK, 1);
     },
   };
 }

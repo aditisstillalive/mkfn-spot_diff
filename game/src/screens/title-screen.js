@@ -2,8 +2,8 @@
 // forger slipped, the campaign's numbers, and the way in. "How to play" folds out over it.
 
 import { VIEW } from '../config.js';
-import { CASES, DISTRICTS, TOTAL_DIFFERENCES } from '../campaign.js';
-import { openCaseFile } from '../casefile.js';
+import { CASES, DISTRICTS, dailyCase } from '../campaign.js';
+import { openCaseFile, totalDifferences } from '../casefile.js';
 import { isUnlocked, totalStars } from '../save.js';
 import { INK } from '../art/ink.js';
 import { COLOURS, button, drawDesk, stamp, text } from '../ui.js';
@@ -14,6 +14,8 @@ export function createTitleScreen(app) {
   const def = CASES[SHOWCASE];
   const file = openCaseFile(def);
   const self = { name: 'title', clock: 0, help: false };
+  const total = totalDifferences();
+  const daily = dailyCase();
   const nextCase = () => {
     let i = 0;
     while (i + 1 < CASES.length && isUnlocked(app.save, i + 1) && app.save.stars[CASES[i].id]) i += 1;
@@ -30,9 +32,11 @@ export function createTitleScreen(app) {
   self.draw = (ctx) => {
     drawDesk(ctx, VIEW.width, VIEW.height);
     const bob = Math.sin(self.clock * 1.2) * 0.01;
-    drawCard(ctx, file, 0, 360, 470, -0.07 + bob, 0.78, -1);
-    drawCard(ctx, file, 1, 900, 480, 0.06 - bob, 0.78, Math.floor(self.clock * 1.5) % (file.diffs.length + 3));
-    stamp(ctx, 1090, 650, 'FORGERY?', COLOURS.stamp, 0.18, 30, 0.85);
+    drawCard(ctx, file, 0, 250, 500, -0.07 + bob, 0.82, -1);
+    drawCard(ctx, file, 1, 1030, 510, 0.06 - bob, 0.82, Math.floor(self.clock * 1.5) % (file.diffs.length + 3));
+    stamp(ctx, 1150, 690, 'FORGERY?', COLOURS.stamp, 0.18, 30, 0.85);
+    text(ctx, 'ORIGINAL', 250, 335, { size: 14, weight: 'bold', align: 'center', colour: COLOURS.brass, spacing: 3 });
+    text(ctx, 'SUSPECTED FORGERY', 1030, 345, { size: 14, weight: 'bold', align: 'center', colour: COLOURS.stamp, spacing: 3 });
 
     text(ctx, 'THE POSTCARD FORGERY BUREAU', 640, 70, { size: 18, weight: 'bold', align: 'center', colour: COLOURS.brass, spacing: 6 });
     text(ctx, 'Second Glance', 640, 150, { size: 96, font: 'serif', weight: 'bold', align: 'center', outline: 10 });
@@ -42,9 +46,11 @@ export function createTitleScreen(app) {
     button(app, ctx, { x: 520, y: 236, w: 240, h: 58, label: started ? 'Continue' : 'Start the first case', primary: true, size: 22, action: () => app.go('hunt', nextCase()) });
     button(app, ctx, { x: 520, y: 304, w: 240, h: 48, label: 'Case board', action: () => app.go('board') });
     button(app, ctx, { x: 520, y: 362, w: 240, h: 48, label: 'How to play', action: () => { self.help = true; } });
-    button(app, ctx, { x: 520, y: 420, w: 240, h: 48, label: app.audio.muted ? 'Sound: off' : 'Sound: on', key: 'M', action: () => app.toggleMute() });
+    button(app, ctx, { x: 520, y: 420, w: 240, h: 48, label: 'Daily forgery', action: () => app.go('hunt', daily) });
+    text(ctx, `${daily.district.name} · ${app.save.stars[daily.id] ? `${app.save.stars[daily.id]}★ today` : 'new today'}`, 640, 486, { size: 13, align: 'center', colour: COLOURS.dim });
+    button(app, ctx, { x: 520, y: 500, w: 240, h: 48, label: app.audio.muted ? 'Sound: off' : 'Sound: on', key: 'M', action: () => app.toggleMute() });
 
-    const facts = `${DISTRICTS.length} districts  ·  ${CASES.length} cases  ·  ${TOTAL_DIFFERENCES} hidden differences  ·  ${totalStars(app.save)} / ${CASES.length * 3} stars`;
+    const facts = `${DISTRICTS.length} districts  ·  ${CASES.length} cases  ·  ${total} hidden differences  ·  ${totalStars(app.save)} / ${CASES.length * 3} stars`;
     text(ctx, facts, 640, 770, { size: 16, weight: 'bold', align: 'center', colour: COLOURS.dim, spacing: 1 });
     if (self.help) drawHelp(ctx);
   };
